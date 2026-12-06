@@ -23,7 +23,12 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+const defaultOrigins = [
+  'https://fata-university-management-system.vercel.app',
+  'http://localhost:5173',
+];
+
+const envOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((o) => {
     const trimmed = o.trim().replace(/\/+$/, '');
@@ -35,6 +40,8 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
     }
   })
   .filter(Boolean);
+
+const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
 
 app.use(
   helmet({
