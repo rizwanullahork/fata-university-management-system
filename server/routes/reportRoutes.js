@@ -9,7 +9,7 @@ import Subject from '../models/Subject.js';
 import Result from '../models/Result.js';
 import Attendance from '../models/Attendance.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { STUDENT_UPLOAD_DIR } from '../utils/upload.js';
+import { BUNDLED_UPLOAD_DIR, STUDENT_UPLOAD_DIR } from '../utils/upload.js';
 import { computeGpaSummary } from '../utils/grading.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -136,9 +136,16 @@ router.get('/students/pdf', requireAuth, requireRole('admin', 'faculty'), async 
       doc.text(st.contact, colX[4] + 4, y + 14, { width: colW[4] - 8 });
       doc.text(st.email, colX[5] + 4, y + 12, { width: colW[5] - 8 });
 
-      const photoPath = st.avatar ? path.join(STUDENT_UPLOAD_DIR, path.basename(st.avatar)) : '';
+      const avatarName = st.avatar ? path.basename(st.avatar) : '';
+      const tmpPhoto = avatarName ? path.join(STUDENT_UPLOAD_DIR, avatarName) : '';
+      const bundledPhoto = avatarName ? path.join(BUNDLED_UPLOAD_DIR, avatarName) : '';
       const defaultPath = path.join(ASSETS_DIR, 'default.png');
-      const imgToUse = photoPath && fs.existsSync(photoPath) ? photoPath : defaultPath;
+      const imgToUse =
+        tmpPhoto && fs.existsSync(tmpPhoto)
+          ? tmpPhoto
+          : bundledPhoto && fs.existsSync(bundledPhoto)
+            ? bundledPhoto
+            : defaultPath;
       if (fs.existsSync(imgToUse)) {
         try {
           doc.image(imgToUse, colX[6] + 10, y + 4, { width: 30, height: 30 });

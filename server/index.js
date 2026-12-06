@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { connectDB, getDbStatus } from './config/db.js';
 import { seedDatabase } from './seed/seedData.js';
-import { STUDENT_UPLOAD_DIR } from './utils/upload.js';
+import { BUNDLED_UPLOAD_DIR, STUDENT_UPLOAD_DIR } from './utils/upload.js';
 import authRoutes from './routes/authRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
 import facultyRoutes from './routes/facultyRoutes.js';
@@ -23,6 +23,19 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => {
+    const trimmed = o.trim().replace(/\/+$/, '');
+    if (!trimmed || trimmed === '*') return trimmed;
+    try {
+      return new URL(trimmed).origin;
+    } catch {
+      return trimmed;
+    }
+  })
+  .filter(Boolean);
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -30,7 +43,14 @@ app.use(
 );
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );
@@ -38,7 +58,44 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/uploads/students', express.static(STUDENT_UPLOAD_DIR));
+if (STUDENT_UPLOAD_DIR !== BUNDLED_UPLOAD_DIR) {
+  app.use('/uploads/students', express.static(BUNDLED_UPLOAD_DIR));
+}
 app.use('/assets', express.static(path.resolve(__dirname, 'assets')));
+
+let initPromise = null;
+async function ensureInitialized() {
+  if (!initPromise) {
+    initPromise = (async () => {
+      await connectDB();
+      const seedRes = await seedDatabase();
+      if (seedRes.seeded) {
+        console.log('Seeded initial university data (admins, faculty, students, subjects, results, attendance).');
+      }
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+app.get('/', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'FATA University Management System API',
+    health: '/api/health',
+  });
+});
+
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureInitialized();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -70,18 +127,17 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ message: err.message || 'Internal server error.' });
 });
 
-async function start() {
-  await connectDB();
-  const seedRes = await seedDatabase();
-  if (seedRes.seeded) {
-    console.log('Seeded initial university data (admins, faculty, students, subjects, results, attendance).');
-  }
-  app.listen(PORT, () => {
-    console.log(`Server listening on http://localhost:${PORT}`);
-  });
+if (!process.env.VERCEL) {
+  ensureInitialized()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server listening on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
 }
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+export default app;

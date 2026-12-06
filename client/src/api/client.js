@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const BACKEND_ORIGIN = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
 });
 
 api.interceptors.request.use((config) => {
@@ -26,13 +29,13 @@ api.interceptors.response.use(
 
 export function getStudentAvatarUrl(avatar) {
   if (!avatar) return '/assets/default.png';
-  return `/uploads/students/${encodeURIComponent(avatar)}`;
+  return `${BACKEND_ORIGIN}/uploads/students/${encodeURIComponent(avatar)}`;
 }
 
 export function getAuthorizedPdfUrl(path) {
   const token = localStorage.getItem('ums_token') || '';
   const sep = path.includes('?') ? '&' : '?';
-  return `/api${path}${sep}token=${encodeURIComponent(token)}`;
+  return `${API_BASE_URL}${path}${sep}token=${encodeURIComponent(token)}`;
 }
 
 export default api;

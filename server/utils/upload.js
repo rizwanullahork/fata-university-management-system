@@ -7,16 +7,30 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const STUDENT_UPLOAD_DIR = path.resolve(__dirname, '../uploads/students');
+export const BUNDLED_UPLOAD_DIR = path.resolve(__dirname, '../uploads/students');
+export const STUDENT_UPLOAD_DIR = process.env.VERCEL
+  ? '/tmp/uploads/students'
+  : BUNDLED_UPLOAD_DIR;
 
-if (!fs.existsSync(STUDENT_UPLOAD_DIR)) {
-  fs.mkdirSync(STUDENT_UPLOAD_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(STUDENT_UPLOAD_DIR)) {
+    fs.mkdirSync(STUDENT_UPLOAD_DIR, { recursive: true });
+  }
+} catch {
+  // Ignore on read-only filesystems
 }
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
+    try {
+      if (!fs.existsSync(STUDENT_UPLOAD_DIR)) {
+        fs.mkdirSync(STUDENT_UPLOAD_DIR, { recursive: true });
+      }
+    } catch {
+      // Ignore
+    }
     cb(null, STUDENT_UPLOAD_DIR);
   },
   filename: (_req, file, cb) => {
