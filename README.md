@@ -55,7 +55,6 @@ npm run dev
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:5000`
 
-### 4. Demo Login Credentials (Migrated from `uni.sql`)
-- **Admin**: Username `admin` | Password `123`
-- **Faculty**: Username `robinson` | Password `123`
-- **Student**: Student ID `12103072` (or `13103072`, `17699619`, etc.) | Password `123`
+### 4. Accounts & Security
+- Students and Faculty can register via the portal's registration pages.
+- Initial database seeding can be run with `npm run seed` (`server/seed/seedData.js`). Change default passwords immediately after seeding via **Account Security -> Change Password**.

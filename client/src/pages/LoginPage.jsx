@@ -10,24 +10,21 @@ const ROLES = [
     label: 'Admin',
     icon: ShieldCheck,
     identifierLabel: 'Admin Username',
-    identifierPlaceholder: 'e.g. admin',
-    demo: { identifier: 'admin', password: '123' },
+    identifierPlaceholder: 'Enter admin username',
   },
   {
     key: 'faculty',
     label: 'Faculty',
     icon: Users,
     identifierLabel: 'Faculty Username',
-    identifierPlaceholder: 'e.g. robinson',
-    demo: { identifier: 'robinson', password: '123' },
+    identifierPlaceholder: 'Enter faculty username',
   },
   {
     key: 'student',
     label: 'Student',
     icon: GraduationCap,
     identifierLabel: 'Student ID',
-    identifierPlaceholder: 'e.g. 12103072',
-    demo: { identifier: '12103072', password: '123' },
+    identifierPlaceholder: 'Enter student ID',
   },
 ];
 
@@ -77,12 +74,6 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = () => {
-    setIdentifier(currentRole.demo.identifier);
-    setPassword(currentRole.demo.password);
-    setError('');
   };
 
   return (
@@ -181,19 +172,6 @@ export default function LoginPage() {
               {submitting ? 'Signing in...' : `Sign in as ${currentRole.label}`}
             </button>
           </form>
-
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-            <span>
-              Demo: <strong>{currentRole.demo.identifier}</strong> / <strong>123</strong>
-            </span>
-            <button
-              type="button"
-              onClick={fillDemo}
-              className="font-semibold text-emerald-700 hover:underline"
-            >
-              Auto-fill
-            </button>
-          </div>
 
           <div className="mt-6 border-t border-slate-100 pt-5 text-center text-xs text-slate-600">
             <p className="mb-2 font-medium text-slate-700">New to the portal?</p>
