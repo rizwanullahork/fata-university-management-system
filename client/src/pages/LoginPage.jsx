@@ -70,7 +70,9 @@ export default function LoginPage() {
       } else if (err.response) {
         setError(`Backend API error (HTTP ${err.response.status}). Check backend deployment & VITE_API_URL.`);
       } else {
-        setError('Cannot connect to backend API. Check backend URL and CORS settings.');
+        const target = import.meta.env.VITE_API_URL || '/api';
+        const reason = err.code || err.message || 'Network Error';
+        setError(`Cannot connect to backend API (${reason}) at ${target}. Check backend URL, CORS, or try Ctrl+Shift+R.`);
       }
     } finally {
       setSubmitting(false);

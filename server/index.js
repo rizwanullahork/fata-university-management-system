@@ -42,6 +42,7 @@ const envOrigins = (process.env.CLIENT_URL || '')
   .filter(Boolean);
 
 const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
+const vercelPreviewPattern = /^https:\/\/fata-university-management-system(?:-[a-z0-9-]+)*\.vercel\.app$/i;
 
 app.use(
   helmet({
@@ -53,10 +54,16 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const normalized = origin.replace(/\/+$/, '');
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+      if (
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(normalized) ||
+        vercelPreviewPattern.test(normalized)
+      ) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      const err = new Error(`CORS blocked for origin: ${origin}`);
+      err.status = 403;
+      return callback(err);
     },
     credentials: true,
   })
