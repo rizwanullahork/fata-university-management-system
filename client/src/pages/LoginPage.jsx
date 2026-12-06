@@ -64,7 +64,14 @@ export default function LoginPage() {
       login(data.token, data.user);
       navigate(role === 'student' ? '/profile' : '/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
+      const apiMessage = err.response?.data?.message;
+      if (apiMessage) {
+        setError(apiMessage);
+      } else if (err.response) {
+        setError(`Backend API error (HTTP ${err.response.status}). Check backend deployment & VITE_API_URL.`);
+      } else {
+        setError('Cannot connect to backend API. Check backend URL and CORS settings.');
+      }
     } finally {
       setSubmitting(false);
     }
